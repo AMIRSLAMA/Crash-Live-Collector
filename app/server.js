@@ -10,7 +10,7 @@ const dataFile = process.env.DATA_FILE || path.join(process.cwd(), 'data', 'roun
 const eventsFile = process.env.EVENTS_FILE || path.join(path.dirname(dataFile), 'events.jsonl');
 let eventRecords = [];
 function loadEventRecords() {
-  try { eventRecords = fs.readFileSync(eventsFile, 'utf8').split('\\n').filter(Boolean).map(line => JSON.parse(line)); }
+  try { eventRecords = fs.readFileSync(eventsFile, 'utf8').split('\n').filter(Boolean).map(line => JSON.parse(line)); }
   catch (error) { if (error.code !== 'ENOENT') throw error; eventRecords = []; }
 }
 function normalizeEvent(input) {
@@ -29,7 +29,7 @@ function persistEvents(inputs) {
   const normalized = inputs.map(normalizeEvent);
   if (normalized.some(item => !item)) throw Object.assign(new Error('invalid_event_metadata'), { status: 400 });
   fs.mkdirSync(path.dirname(eventsFile), { recursive: true });
-  fs.appendFileSync(eventsFile, normalized.map(item => JSON.stringify(item)).join('\\n') + '\\n', { mode: 0o600 });
+  fs.appendFileSync(eventsFile, normalized.map(item => JSON.stringify(item)).join('\n') + '\\n', { mode: 0o600 });
   eventRecords.push(...normalized);
   if (eventRecords.length > 100000) eventRecords.splice(0, eventRecords.length - 100000);
   return { inserted: normalized.length, total: eventRecords.length };
