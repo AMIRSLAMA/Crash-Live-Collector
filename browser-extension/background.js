@@ -2,8 +2,8 @@ const KEY="crashFlightEvents";
 const TARGETS=new Set(["OnStage","OnBetting","OnStart","OnCrash","OnBets","OnProfits"]);
 const RELEVANT=/(round|crash|bet|start|stage|tick|coef|mult|update|state|progress|fly|game|factor|rate|speed)/i;
 // Forward completed results only to the operator's private local SSH tunnel.
-const COLLECTOR_URL="http://127.0.0.1:3038/api/rounds";
-const EVENTS_URL="http://127.0.0.1:3038/api/events";
+const COLLECTOR_URL="http://127.0.0.1:3039/api/rounds";
+const EVENTS_URL="http://127.0.0.1:3039/api/events";
 let pendingEventMetadata=[];
 let metadataFlushTimer=null;
 async function flushEventMetadata(){
