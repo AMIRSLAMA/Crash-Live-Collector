@@ -29,7 +29,7 @@ function persistEvents(inputs) {
   const normalized = inputs.map(normalizeEvent);
   if (normalized.some(item => !item)) throw Object.assign(new Error('invalid_event_metadata'), { status: 400 });
   fs.mkdirSync(path.dirname(eventsFile), { recursive: true });
-  fs.appendFileSync(eventsFile, normalized.map(item => JSON.stringify(item)).join('\n') + '\\n', { mode: 0o600 });
+  fs.appendFileSync(eventsFile, normalized.map(item => JSON.stringify(item)).join('\n') + '\n', { mode: 0o600 });
   eventRecords.push(...normalized);
   if (eventRecords.length > 100000) eventRecords.splice(0, eventRecords.length - 100000);
   return { inserted: normalized.length, total: eventRecords.length };
