@@ -249,3 +249,19 @@ test('event metadata endpoint persists event order and safe identifiers only', a
   assert.equal(Object.hasOwn(result.events[0], 'metrics'), false);
   assert.equal(result.targets.OnBetting, 1);
 });
+
+
+test('connection status recognizes recent WebSocket metadata before a completed round', async t => {
+  const base = await startService(t);
+  const added = await fetch(base + '/api/events', {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ events: [{ target: 'OnStart', receivedAt: new Date().toISOString(), roundId: 'live-round-9', captureVersion: '0.3.3', argCount: 1 }] })
+  });
+  assert.equal(added.status, 201);
+  const status = await (await fetch(base + '/api/connection')).json();
+  assert.equal(status.connected, true);
+  assert.equal(status.liveRounds, 0);
+  assert.equal(status.lastEventTarget, 'OnStart');
+  assert.equal(status.totalEvents, 1);
+  assert.ok(status.eventAgeSeconds <= 2);
+});
