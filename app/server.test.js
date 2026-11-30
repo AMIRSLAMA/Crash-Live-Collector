@@ -211,7 +211,7 @@ test('bundled Chrome extension is Manifest V3 and forwards completed results onl
   const background = fs.readFileSync(path.join(extensionDir, 'background.js'), 'utf8');
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.background.service_worker, 'background.js');
-  assert.ok(manifest.host_permissions.includes('http://127.0.0.1:3038/*'));
+  assert.ok(manifest.host_permissions.includes('http://127.0.0.1:3039/*'));
   assert.match(background, /event\?\.target!==\"OnCrash\"/);
   assert.match(background, /source/);
   assert.ok(fs.existsSync(path.join(extensionDir, 'inject.js')));
