@@ -2,7 +2,33 @@ const KEY="crashFlightEvents";
 const TARGETS=new Set(["OnStage","OnBetting","OnStart","OnCrash","OnBets","OnProfits"]);
 const RELEVANT=/(round|crash|bet|start|stage|tick|coef|mult|update|state|progress|fly|game|factor|rate|speed)/i;
 // Forward completed results only to the operator's private local SSH tunnel.
-const COLLECTOR_URL="http://127.0.0.1:3038/api/rounds";
+const COLLECTOR_URL="http://127.0.0.1:3039/api/rounds";
+const EVENTS_URL="http://127.0.0.1:3039/api/events";
+let pendingEventMetadata=[];
+let metadataFlushTimer=null;
+async function flushEventMetadata(){
+ if(!pendingEventMetadata.length)return;
+ const batch=pendingEventMetadata.splice(0,500);
+ try{
+  const response=await fetch(EVENTS_URL,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({events:batch}),credentials:"omit",cache:"no-store",redirect:"error"});
+  if(!response.ok)throw Error("HTTP "+response.status);
+ }catch(error){
+  pendingEventMetadata.unshift(...batch);
+  if(pendingEventMetadata.length>5000)pendingEventMetadata.length=5000;
+  console.warn("Event metadata sync unavailable; metadata remains in local extension storage.",String(error?.message||error));
+ }
+}
+function queueEventMetadata(record){
+ pendingEventMetadata.push({
+  target:record.target,
+  receivedAt:record.receivedAt,
+  ...(record.roundId?{roundId:record.roundId}:{}),
+  ...(record.captureVersion?{captureVersion:record.captureVersion}:{}),
+  ...(Number.isInteger(record.argCount)?{argCount:record.argCount}:{})
+ });
+ if(metadataFlushTimer!==null)return;
+ metadataFlushTimer=setTimeout(()=>{metadataFlushTimer=null;flushEventMetadata().catch(()=>{});},250);
+}
 async function forwardCompletedRound(event){
  if(event?.target!=="OnCrash"||typeof event.f!=="number"||!Number.isFinite(event.f)||event.f<1)return;
  if(event.l===undefined||event.l===null||String(event.l).length===0)return;
@@ -72,7 +98,9 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
  if(event?.kind==="transport"&&event.target==="__transport__"){
   // Keep only connection-open markers; per-frame transport logs flood storage.
   if(event.transportType!=="websocket-open")return;
-  pendingRecords.push({target:"__transport__",kind:"transport",transportType:"websocket-open",byteLength:0,receivedAt:Date.now()});
+  const transportRecord={target:"__transport__",kind:"transport",transportType:"websocket-open",byteLength:0,receivedAt:Date.now()};
+  pendingRecords.push(transportRecord);
+  queueEventMetadata(transportRecord);
   scheduleFlush();
   return;
  }
@@ -91,6 +119,7 @@ chrome.runtime.onMessage.addListener((message,sender,respond)=>{
  if(Array.isArray(event.numericPaths))record.numericPaths=event.numericPaths.slice(0,160).filter(x=>x&&typeof x.path==="string"&&x.path.length<=180&&typeof x.value==="number"&&Number.isFinite(x.value));
  if(Array.isArray(event.shape))record.shape=event.shape.slice(0,120).filter(x=>typeof x==="string"&&x.length<=160&&/^[a-zA-Z0-9_$.[\]:_-]+$/.test(x));
  pendingRecords.push(record);
+ queueEventMetadata(record);
  scheduleFlush();
  if(event.target==="OnCrash")forwardCompletedRound(event).catch(()=>{});
 });
