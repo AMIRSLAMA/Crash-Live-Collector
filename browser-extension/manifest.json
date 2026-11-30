@@ -15,7 +15,7 @@
     "https://1xlite-11151.pro/*",
     "https://*.1xlite-11151.pro/*",
     "https://amirslama.github.io/*",
-    "http://127.0.0.1:3038/*"
+    "http://127.0.0.1:3039/*"
   ],
   "action": {
     "default_popup": "popup.html",
