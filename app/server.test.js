@@ -232,3 +232,20 @@ test('proportion confidence endpoint returns Wilson interval for sample',async t
   assert.ok(result.confidenceInterval.lowerPercent<60);
   assert.ok(result.confidenceInterval.upperPercent>60);
 });
+
+
+test('event metadata endpoint persists event order and safe identifiers only', async t => {
+  const base = await startService(t);
+  const payload = { events: [
+    { target: 'OnBetting', receivedAt: '2026-11-30T13:00:00.000Z', roundId: 'round-7', captureVersion: '0.3.3', argCount: 2, metrics: { hidden: 999 } },
+    { target: 'OnStart', receivedAt: '2026-11-30T13:00:01.000Z', roundId: 'round-7', argCount: 1 }
+  ] };
+  const added = await fetch(base + '/api/events', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+  assert.equal(added.status, 201);
+  assert.equal((await added.json()).inserted, 2);
+  const result = await (await fetch(base + '/api/events?limit=10')).json();
+  assert.deepEqual(result.events.map(x => x.target), ['OnBetting', 'OnStart']);
+  assert.equal(result.events[0].roundId, 'round-7');
+  assert.equal(Object.hasOwn(result.events[0], 'metrics'), false);
+  assert.equal(result.targets.OnBetting, 1);
+});
