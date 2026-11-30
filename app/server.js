@@ -89,6 +89,20 @@ const dashboard = "<!doctype html>\n<html lang=\"ar\" dir=\"rtl\"><head><meta ch
 loadRounds();
 loadEventRecords();
 const server=http.createServer(async(req,res)=>{
+  const allowedExtensionOrigin = 'chrome-extension://begenjgmblcilmjglnlgihemdgpmpdgc';
+  const requestOrigin = req.headers.origin;
+  if (requestOrigin === allowedExtensionOrigin) {
+    res.setHeader('access-control-allow-origin', allowedExtensionOrigin);
+    res.setHeader('vary', 'Origin');
+    res.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS');
+    res.setHeader('access-control-allow-headers', 'content-type');
+    res.setHeader('access-control-max-age', '600');
+  }
+  if (req.method === 'OPTIONS') {
+    if (requestOrigin !== allowedExtensionOrigin) return json(res, 403, { error: 'origin_not_allowed' });
+    res.writeHead(204, { 'cache-control': 'no-store' });
+    return res.end();
+  }
   const url=new URL(req.url,'http://localhost');
   if(req.method==='GET'&&url.pathname==='/health')return json(res,200,{status:'ok',service:'crash-live-collector'});
   if(req.method==='GET'&&url.pathname==='/'){res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'});return res.end(dashboard);}
